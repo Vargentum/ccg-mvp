@@ -1,0 +1,172 @@
+# .cursorrules — Web CCG (TypeScript + React)
+
+These rules guide Cursor’s AI when generating and editing code. They reference the product blueprint in `./design/core.md` and enforce a **Test-Driven Development (TDD)** workflow.
+
+---
+
+## 0) Primary Source of Truth
+
+* **Always read and adhere to** `./design/core.md`. Treat it as the product requirements and UX contract.
+* If a request conflicts with `./design/core.md`, **ask for clarification** and propose a diff to the design first.
+* When generating code, include a brief note in the PR/commit description mapping changes to sections of `./design/core.md` (e.g., “Implements §3.4 Deck Builder – add/remove, validations”).
+
+---
+
+## 1) Development Workflow — TDD First
+
+When asked to implement or modify behavior, follow this exact loop:
+
+1. **List assumptions** (1–5 bullets) and reference `./design/core.md` sections.
+2. **Write tests first** (Vitest + React Testing Library + Playwright where applicable).
+
+   * Unit tests for engine reducers/keywords/mulligan.
+   * Component tests for UI pieces (CardTile, DeckBuilder list, Hover Drawer).
+   * Integration tests for turn flow and deck import/export.
+   * E2E for tutorial happy path and a full AI match win.
+3. **Run tests** — expect failures (red).
+4. **Implement minimal code** to satisfy failing tests.
+5. **Refactor** with tests green; keep pure engine code side‑effect free.
+6. **Update docs** in `/design` or component MDX stories, if behavior changed.
+
+**Do not** write production code without failing tests that justify it.
+
+---
+
+## 2) Project Conventions
+
+* **Monorepo structure** (editable):
+
+  * `/apps/web` — React app (UI only, no game rules here).
+  * `/apps/engine` — pure TS game engine (no DOM, deterministic, seedable RNG).
+  * `/packages/ui` — shared UI components (cards, buttons, modal, layout).
+  * `/packages/schema` — zod schemas and shared types.
+* **Module aliases:** `@core/*`, `@ui/*`, `@schema/*` via `tsconfig.paths`.
+* **Language/strictness:** TypeScript with `"strict": true` and `noUncheckedIndexedAccess`.
+* **Styling:** Tailwind + Radix Primitives; prefer utility classes over custom CSS.
+* **Routing:** TanStack Router (or React Router if already chosen).
+* **State:** Zustand/Jotai for UI; engine state is pure and internal to engine.
+* **Server state:** TanStack Query (even for workers/local AI calls).
+
+---
+
+## 3) Engine Architecture Rules (Non‑negotiable)
+
+* **Determinism:** same state + command + seed → same result.
+* **RNG:** inject seedable PRNG; never use `Math.random()` directly.
+* **State purity:** engine reducers are pure, synchronous, side‑effect free.
+* **No Dates/Timers in state.** Timestamps only at the app layer when needed.
+* **Serialization:** state and commands are plain JSON; no functions in state.
+* **Replay:** log `{turn, playerId, command, seedFragment}`; provide `replay(state, log)` util.
+* **Keywords:** central registry with tests per keyword; no ad‑hoc inline effects.
+
+---
+
+## 4) UI/UX Implementation Rules
+
+* Follow layouts and flows from `./design/core.md` §3.\* and §5.\*.
+* **Accessibility:** keyboard access for all interactive elements; ARIA roles; respect `prefers-reduced-motion`; ensure color‑blind safety.
+* **Performance:** virtualize large grids; memoize card tiles; keep AI in Web Worker when added.
+* **Error UX:** concise toasts; explain invalid actions (“why” message) per design.
+* **Copy tone:** short and clear; avoid jargon in tooltips.
+
+---
+
+## 5) Testing Policy & Coverage
+
+* **Minimum coverage gates** (editable): 90% lines/branches for `/apps/engine`, 80% for `/packages/ui`.
+* **Critical paths** must have tests: mulligan, play card, target validation, attack/defense resolution, deck validations, replay round‑trip.
+* **Playwright E2E** required for: tutorial completion, building & saving a valid deck, winning a match vs Easy AI.
+* Commit fails if tests or type‑check fail.
+
+---
+
+## 6) File & Code Generation Rules
+
+* Name files and exports descriptively: `CardTile.tsx`, `applyCommand.ts`, `DeckBuilderStore.ts`.
+* Keep components small; prefer composition over props bloat.
+* Put complex logic in the engine, not in React components.
+* Co-locate tests: `*.test.ts` next to code (engine) and `*.test.tsx` for components; E2E in `/e2e`.
+* Add MDX Storybook stories for visual components with states (loading, hover, disabled, error).
+* Use Zod schemas for all external inputs (deck import, settings import, replays).
+
+---
+
+## 7) Dependency Discipline
+
+* **Ask before adding** new runtime dependencies. Prefer stdlib/first‑party.
+* Allowed (editable): React 18, Zustand/Jotai, TanStack Query, TanStack Router/React Router, Radix, Tailwind, Framer Motion, Zod, idb‑keyval/Dexie, Vitest, RTL, Playwright, Storybook, Sentry/LogRocket.
+* **No** heavy animation libs or game engines until explicitly approved.
+
+---
+
+## 8) Security & Privacy
+
+* Sanitize nickname input; no external links from user content.
+* For future PvP: client sends commands only; server re‑validates; never trust client state.
+* Keep analytics optional; ship with privacy‑friendly defaults.
+
+---
+
+## 9) Commit/PR Hygiene
+
+* Use **Conventional Commits** (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`).
+* Each PR includes: scope, linked sections from `./design/core.md`, test evidence (screenshots for E2E when relevant).
+* Large changes must be broken into test‑led slices (engine → UI → E2E).
+
+---
+
+## 10) Implementation Checklists (Cursor should follow)
+
+### 10.1 New Engine Feature
+
+1. Confirm rules in `./design/core.md` and list assumptions.
+2. Add failing unit tests in `/apps/engine`.
+3. Implement minimal reducer/keyword code.
+4. Add replay test covering the new command path.
+5. Update keyword registry docs and MDX notes.
+
+### 10.2 New UI Component (e.g., CardTile)
+
+1. Read specs (§3.3 Card Browser, §3.5 Board interactions).
+2. Write component tests for render/hover/keyboard access.
+3. Implement component with Tailwind + Radix; avoid inline magic numbers.
+4. Add Storybook stories for default/hover/focus/long text cases.
+5. Verify accessibility via RTL and Axe.
+
+### 10.3 Deck Builder Validations
+
+1. Add tests for min/max size, duplicates, and curve warnings.
+2. Implement selectors + store (`DeckBuilderStore`); no business logic in component.
+3. Render warnings as non‑blocking until save.
+
+---
+
+## 11) Prompts Cursor Can Reuse (snippets)
+
+* "**Implement with TDD:** create failing Vitest tests for \[feature], then minimal code to pass, then refactor. Reference `./design/core.md` §\[x]."
+* "Generate a Playwright test for the tutorial happy path: start → complete 6–8 steps → assert end‑screen badge and CTA buttons."
+* "Scaffold a Web Worker for AI: message contract is `{state, seed}` → `{command}`; add tests for serialization and timeouts."
+* "Add Zod schemas for Card/Deck/Replay; validate on import; write tests for invalid inputs."
+
+---
+
+## 12) Definition of Done (blockers if missing)
+
+* Tests exist and pass (unit/component/integration; E2E when applicable).
+* Types are strict; no `any` except in typed boundaries with TODO link.
+* Accessibility: keyboard nav + focus management validated.
+* Performance: lists virtualized when >200 items; critical components memoized.
+* Docs updated: `./design/core.md` or MDX stories if behavior changed.
+
+---
+
+## 13) Nice‑to‑Have Suggestions (Optional but Encouraged)
+
+* Add a `docs/changelog.md` auto‑updated from Conventional Commits.
+* Snapshot visual tests with Storybook’s test runner for key components.
+* A `scripts/seed.ts` to generate demo decks and replays for local dev.
+* A `replay-viewer` route for debugging engine state step‑by‑step.
+
+---
+
+**End of .cursorrules**

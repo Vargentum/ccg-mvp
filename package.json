@@ -1,0 +1,32 @@
+{
+  "name": "ccg-mvp",
+  "private": true,
+  "packageManager": "pnpm@9.12.2",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "pnpm -r run build",
+    "dev": "pnpm --filter ./apps/web dev",
+    "test": "pnpm -r run test",
+    "test:watch": "pnpm -r run test:watch",
+    "e2e": "pnpm --filter ./apps/web e2e",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.19",
+    "@typescript-eslint/eslint-plugin": "^8.39.0",
+    "@typescript-eslint/parser": "^8.39.0",
+    "@vitest/coverage-v8": "2.1.8",
+    "eslint": "^9.32.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.6.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.9.2",
+    "vitest": "2.1.8",
+    "zod": "^3.23.8"
+  }
+}
