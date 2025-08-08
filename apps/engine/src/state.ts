@@ -22,17 +22,23 @@ export function createInitialState(seed: string): Readonly<EngineState> {
     id: 'P1',
     hand: p0Deck.slice(0, STARTING_HAND),
     deck: p0Deck.slice(STARTING_HAND),
+    board: [],
+    energy: 3,
   }
   const p1: PlayerState = {
     id: 'P2',
     hand: p1Deck.slice(0, STARTING_HAND),
     deck: p1Deck.slice(STARTING_HAND),
+    board: [],
+    energy: 3,
   }
 
   const state: EngineState = {
     seed,
     players: [p0, p1],
     turn: 1,
+    activePlayerIndex: 0,
+    phase: 'MAIN',
   }
 
   return freezeDeep(state)
